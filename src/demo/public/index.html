@@ -121,6 +121,8 @@
       .step pre {
         margin: 8px 0 0;
         overflow: auto;
+        white-space: pre-wrap;
+        word-break: break-word;
         font-size: 11px;
         color: var(--muted);
         max-height: 220px;
@@ -189,13 +191,19 @@
       }
       .err { color: var(--danger); }
       @media (max-width: 900px) {
-        .shell { padding: 14px 12px 12px; }
+        .shell {
+          height: 100dvh;
+          min-height: 0;
+          overflow: hidden;
+          padding: 14px 12px 12px;
+        }
         header { flex-direction: column; align-items: flex-start; }
         .pills { justify-content: flex-start; }
-        main { grid-template-columns: 1fr; }
-        .thread, .board { min-height: 280px; }
+        main { grid-template-columns: 1fr; overflow: auto; }
+        .thread, .board { min-height: 220px; }
         .cards { grid-template-columns: 1fr; }
         .mark { font-size: 28px; }
+        form { background: linear-gradient(transparent, var(--bg) 12px); padding-top: 8px; }
       }
     </style>
   </head>
@@ -234,7 +242,7 @@
       </form>
     </div>
     <script>
-      const PRESETS = /*__PRESETS__*/ [];
+      const PRESETS = /*__PRESETS__*/;
       const thread = document.querySelector("#thread");
       const board = document.querySelector("#board");
       const empty = document.querySelector("#empty");
@@ -289,6 +297,7 @@
 
       async function submit(message) {
         if (!message) return;
+        prompt.value = "";
         empty?.remove();
         addUser(message);
         const status = addStatus("Reading public Solana pools…");
@@ -412,7 +421,7 @@
         }
         const kicker = document.createElement("div");
         kicker.className = "kicker";
-        kicker.textContent = view.pools ? `${view.pools.root} same-stock` : "Session";
+        kicker.textContent = view.pools ? `${view.pools.root} same-stock` : view.session ? "Session" : "Desk";
         const title = document.createElement("h2");
         title.textContent = view.optimization && view.optimization.recommendation
           ? `${view.optimization.recommendation.label} range`
@@ -420,7 +429,7 @@
             ? `${view.orderflow.winner.dexLabel} leads`
             : view.session
               ? view.session.label
-              : "No same-stock pool";
+              : "Name a ticker";
         board.append(kicker, title);
 
         if (view.orderflow && view.orderflow.explanation) {
