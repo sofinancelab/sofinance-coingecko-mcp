@@ -5,7 +5,8 @@
       "command": "npx",
       "args": ["tsx", "${CLAUDE_PROJECT_DIR:-.}/src/mcp/server.ts"],
       "env": {
-        "COINGECKO_API_TIER": "public"
+        "COINGECKO_API_TIER": "public",
+        "SOFINANCE_MCP_URL": "https://sofinancelab.xyz/api/mcp"
       }
     }
   }

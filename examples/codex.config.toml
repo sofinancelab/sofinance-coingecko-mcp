@@ -9,4 +9,6 @@ startup_timeout_sec = 20
 
 [mcp_servers.sofinance_coingecko.env]
 COINGECKO_API_TIER = "public"
+SOFINANCE_MCP_URL = "https://sofinancelab.xyz/api/mcp"
 # COINGECKO_API_KEY = "your-key"
+# SOFINANCE_MCP_TOKEN = "paste-the-24h-token"

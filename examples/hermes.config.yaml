@@ -8,4 +8,6 @@ mcp_servers:
     cwd: "/absolute/path/to/sofinance-coingecko-rwa-mcp"
     env:
       COINGECKO_API_TIER: "public"
+      SOFINANCE_MCP_URL: "https://sofinancelab.xyz/api/mcp"
       # COINGECKO_API_KEY: "${COINGECKO_API_KEY}"
+      # SOFINANCE_MCP_TOKEN: "${SOFINANCE_MCP_TOKEN}"
