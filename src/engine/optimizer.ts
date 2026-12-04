@@ -15,7 +15,7 @@ export const DEFAULT_PRESETS: readonly RangePreset[] = [
   { id: "wide", label: "Wide", widthPct: 3 },
 ];
 
-const SESSION_IDS: readonly SessionId[] = ["regular", "extended", "weekend_closed"];
+const SESSION_IDS: readonly SessionId[] = ["regular", "extended", "overnight_closed", "weekend_closed"];
 
 export interface SessionCoverage {
   timeInRange: number;
@@ -264,6 +264,7 @@ function emptySessionWeights(): Record<SessionId, WeightBucket> {
   return {
     regular: { weight: 0, overlap: 0, closes: 0, inClose: 0 },
     extended: { weight: 0, overlap: 0, closes: 0, inClose: 0 },
+    overnight_closed: { weight: 0, overlap: 0, closes: 0, inClose: 0 },
     weekend_closed: { weight: 0, overlap: 0, closes: 0, inClose: 0 },
   };
 }
@@ -273,7 +274,7 @@ function totalVolume(candles: Candle[]): number {
 }
 
 function sessionSamples(candles: Candle[]): SessionSample[] {
-  const groups: Record<SessionId, Candle[]> = { regular: [], extended: [], weekend_closed: [] };
+  const groups: Record<SessionId, Candle[]> = { regular: [], extended: [], overnight_closed: [], weekend_closed: [] };
   for (const candle of candles) groups[classifySession(new Date(candle.timestamp * 1000))].push(candle);
   const total = totalVolume(candles);
   return SESSION_IDS.map((session) => {

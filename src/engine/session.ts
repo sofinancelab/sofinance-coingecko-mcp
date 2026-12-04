@@ -5,7 +5,8 @@ export const SESSION_SCHEDULE = {
   timezone: NY_TIMEZONE,
   regular: "Mon–Fri 09:30–16:00 America/New_York",
   extended: "Mon–Fri 04:00–09:30 and 16:00–20:00 America/New_York",
-  weekend_closed: "Weekends, and weekday overnight 20:00–04:00 America/New_York",
+  overnight_closed: "Weekday overnight 20:00–04:00 America/New_York",
+  weekend_closed: "Sat–Sun America/New_York",
 } as const;
 
 export interface ZonedParts {
@@ -35,8 +36,10 @@ export function sessionLabel(session: SessionId): string {
       return "NYSE regular session";
     case "extended":
       return "NYSE extended session";
+    case "overnight_closed":
+      return "NYSE weekday overnight close";
     case "weekend_closed":
-      return "NYSE weekend or overnight close";
+      return "NYSE weekend close";
   }
 }
 
@@ -90,7 +93,7 @@ export function classifySession(date: Date): SessionId {
   const minutes = z.hour * 60 + z.minute;
   if (minutes >= 9 * 60 + 30 && minutes < 16 * 60) return "regular";
   if (minutes >= 4 * 60 && minutes < 20 * 60) return "extended";
-  return "weekend_closed";
+  return "overnight_closed";
 }
 
 interface CalendarDay {

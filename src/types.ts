@@ -6,7 +6,7 @@ export type ApiTier = "pro" | "demo" | "public";
 
 export type DexFamily = "raydium_clmm" | "meteora_dlmm" | "orca_whirlpool" | "other";
 
-export type SessionId = "regular" | "extended" | "weekend_closed";
+export type SessionId = "regular" | "extended" | "overnight_closed" | "weekend_closed";
 
 export type Timeframe = "hour" | "day";
 
