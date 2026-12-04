@@ -1,4 +1,5 @@
 import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { loadConfig, sourceLabel } from "./config.js";
 import { createMarketData } from "./data/client.js";
 import { loadEnvFile } from "./env.js";
@@ -12,7 +13,9 @@ export interface Runtime {
 }
 
 export function createRuntime(): Runtime {
+  const moduleDir = fileURLToPath(new URL(".", import.meta.url));
   loadEnvFile(resolve(process.cwd(), ".env"));
+  loadEnvFile(resolve(moduleDir, "..", ".env"));
   const config = loadConfig();
   return {
     client: createMarketData(),

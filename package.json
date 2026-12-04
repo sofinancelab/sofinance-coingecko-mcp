@@ -12,8 +12,6 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "smoke": "tsx src/scripts/smoke.ts",
-    "demo": "tsx src/demo/cli.ts",
-    "web": "tsx src/demo/web.ts",
     "mcp": "tsx src/mcp/server.ts",
     "start": "tsx src/mcp/server.ts"
   },

@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -17,7 +17,7 @@ function files(dir: string): string[] {
       found.push(...files(path));
       continue;
     }
-    if (/\.(ts|tsx|js|mjs|html|md|json|example)$/.test(entry) && entry !== "package-lock.json") found.push(path);
+    if (/\.(ts|tsx|js|mjs|html|md|json|example|ya?ml|toml)$/.test(entry) && entry !== "package-lock.json") found.push(path);
   }
   return found;
 }
@@ -33,13 +33,26 @@ describe("banned-word compliance", () => {
     expect(hits).toEqual([]);
   });
 
-  it("keeps the required disclaimer and the range phrase in the desk copy", () => {
+  it("keeps the required disclaimer and the range phrase in the server copy", () => {
     const readme = readFileSync(join(ROOT, "README.md"), "utf8");
-    const html = readFileSync(join(ROOT, "src/demo/public/index.html"), "utf8");
+    const tools = readFileSync(join(ROOT, "src/mcp/tools.ts"), "utf8");
     expect(readme).toContain("Fees not guaranteed");
     expect(readme).toContain("historical fee-data range optimization");
     expect(readme).toContain("collect trading fees");
-    expect(html).toContain("Fees not guaranteed");
-    expect(html).toContain("Historical fee-data range optimization");
+    expect(tools).toContain("Fees not guaranteed");
+    expect(tools).toContain("historical fee-data range optimization");
+  });
+
+  it("ships the stdio server without a custom chat surface", () => {
+    const pkg = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")) as {
+      scripts: Record<string, string>;
+    };
+    expect(pkg.scripts.mcp).toContain("src/mcp/server.ts");
+    expect(pkg.scripts.smoke).toContain("src/scripts/smoke.ts");
+    expect(pkg.scripts.test).toBeTruthy();
+    expect(pkg.scripts.web).toBeUndefined();
+    expect(pkg.scripts.demo).toBeUndefined();
+    expect(existsSync(join(ROOT, "src/demo"))).toBe(false);
+    expect(existsSync(join(ROOT, "src/mcp/server.ts"))).toBe(true);
   });
 });

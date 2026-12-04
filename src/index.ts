@@ -8,4 +8,3 @@ export { compareOrderflow } from "./engine/orderflow.js";
 export { buildHandoff } from "./engine/handoff.js";
 export { invokeTool, toolNames } from "./mcp/tools.js";
 export { createMcpServer } from "./mcp/server.js";
-export { runAgent } from "./demo/agent.js";
