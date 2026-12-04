@@ -1,0 +1,12 @@
+# Paste into ~/.codex/config.toml
+# Replace the path with this repo on your machine.
+
+[mcp_servers.sofinance_coingecko]
+command = "npx"
+args = ["tsx", "/absolute/path/to/sofinance-coingecko-rwa-mcp/src/mcp/server.ts"]
+cwd = "/absolute/path/to/sofinance-coingecko-rwa-mcp"
+startup_timeout_sec = 20
+
+[mcp_servers.sofinance_coingecko.env]
+COINGECKO_API_TIER = "public"
+# COINGECKO_API_KEY = "your-key"

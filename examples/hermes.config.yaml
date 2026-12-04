@@ -1,0 +1,11 @@
+# Paste under ~/.hermes/config.yaml
+# Replace the path with this repo on your machine.
+
+mcp_servers:
+  sofinance_coingecko:
+    command: "npx"
+    args: ["tsx", "/absolute/path/to/sofinance-coingecko-rwa-mcp/src/mcp/server.ts"]
+    cwd: "/absolute/path/to/sofinance-coingecko-rwa-mcp"
+    env:
+      COINGECKO_API_TIER: "public"
+      # COINGECKO_API_KEY: "${COINGECKO_API_KEY}"

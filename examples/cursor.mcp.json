@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "sofinance-coingecko": {
+      "command": "npx",
+      "args": ["tsx", "src/mcp/server.ts"],
+      "env": {
+        "COINGECKO_API_TIER": "public"
+      }
+    }
+  }
+}

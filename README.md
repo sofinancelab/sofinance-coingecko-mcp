@@ -1,10 +1,10 @@
-# SoFinance CoinGecko RWA LP desk
+# SoFinance CoinGecko RWA MCP server
 
-SoFinance Team desk for the Long Tail CoinGecko API Hackathon on Solana (AI Agents track).
+SoFinance Team MCP server for the Long Tail CoinGecko API Hackathon on Solana (AI Agents track).
 
-It reads public Solana pool data, compares same-stock RWA venues, and runs **historical fee-data range optimization** around the US cash session. A concentrated position can **collect trading fees** only while price stays inside the range. **Fees not guaranteed.**
+Claude Code, Codex, Hermes, and Cursor drive it over stdio. It reads public Solana pool data, compares same-stock RWA venues, and runs **historical fee-data range optimization** around the US cash session. A concentrated position can **collect trading fees** only while price stays inside the range. **Fees not guaranteed.**
 
-The server is non-custodial. It never asks for, stores, or signs with a private key. It returns a SoFinance review link plus unsigned position parameters for the user's own wallet.
+The server is non-custodial. It never asks for, stores, or signs with a private key. Each handoff is a SoFinance review link plus unsigned position parameters for the user's own wallet.
 
 Same-stock means the pool pairs a ticker with its xStock: `SPCX/SPCXx`, `ANT/ANTx`, `NVDA/NVDAx`, `SPY/SPYx`, `TSLA/TSLAx`, or any other Solana pair that follows that suffix.
 
@@ -14,33 +14,25 @@ Same-stock means the pool pairs a ticker with its xStock: `SPCX/SPCXx`, `ANT/ANT
 npm install
 npm test
 npm run smoke
-npm run web
-npm run demo -- Optimize SPCX same-stock LP range right now
 npm run mcp
 ```
 
-The web desk listens on [http://127.0.0.1:47821](http://127.0.0.1:47821). No API key is required. Public GeckoTerminal Solana endpoints are the default.
+No API key is required. Public GeckoTerminal Solana endpoints are the default. `npm run mcp` speaks MCP on stdin/stdout and writes logs to stderr. `npm run smoke` is a read-only live check of those public endpoints plus the range and handoff path. `npm test` stays offline and labels every synthetic row `fixture`.
 
-`npm run smoke` is a read-only live check against those public endpoints. `npm test` stays offline and labels every synthetic row `fixture`.
+After `npm run build`, the same process is `node dist/mcp/server.js`.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-  subgraph desk [Desk]
-    Web[Web UI]
-    CLI[CLI demo]
-  end
-  Agent[Built-in planner or optional LLM]
-  MCP[MCP tools]
+  Host[Claude Code / Codex / Hermes / Cursor]
+  MCP[stdio MCP server]
   Engine[Session clock / range optimizer / orderflow / handoff]
   Data[Market data client]
   API[GeckoTerminal or CoinGecko on-chain]
   Link[sofinancelab.xyz review link]
 
-  Web --> Agent
-  CLI --> Agent
-  Agent --> MCP
+  Host --> MCP
   MCP --> Engine
   Engine --> Data
   Data --> API
@@ -51,8 +43,9 @@ flowchart LR
 | --- | --- |
 | `src/data` | GeckoTerminal / CoinGecko client, TTL cache, retry, same-stock discovery |
 | `src/engine` | NYSE session clock, historical fee-data range optimization, cross-DEX rank, handoff link |
-| `src/mcp` | stdio MCP server and tool handlers |
-| `src/demo` | Built-in planner, optional model tool-calling, CLI, web desk |
+| `src/mcp` | stdio MCP server and the five tool handlers |
+| `src/scripts/smoke.ts` | Live read-only GeckoTerminal check |
+| `examples` | Copy-paste host configs |
 | `tests` | Offline unit tests, including a banned-word scan |
 
 ## MCP tools
@@ -73,15 +66,31 @@ Session clock:
 
 Exchange holidays are not a separate session. A weekday follows the clock above. Candles are classified by their open time.
 
-### Claude Desktop / Cursor
+## Connect a host
+
+Install dependencies once in this repo. Replace `/absolute/path/to/sofinance-coingecko-rwa-mcp` with the repo path on your machine. Public mode needs no key. To use a CoinGecko key, set `COINGECKO_API_TIER` to `demo` or `pro` and set `COINGECKO_API_KEY` in the same `env` block.
+
+The server also reads a `.env` file from the process working directory and from the repo root, and it does not override variables the host already set.
+
+### Claude Code
+
+From the repo root:
+
+```bash
+claude mcp add --transport stdio --scope project sofinance-coingecko \
+  --env COINGECKO_API_TIER=public \
+  -- npx tsx "${PWD}/src/mcp/server.ts"
+```
+
+That writes `.mcp.json`. The same file, ready to commit or paste, is `examples/claude.mcp.json`:
 
 ```json
 {
   "mcpServers": {
-    "sofinance-rwa": {
+    "sofinance-coingecko": {
+      "type": "stdio",
       "command": "npx",
-      "args": ["tsx", "src/mcp/server.ts"],
-      "cwd": "/absolute/path/to/this/repo",
+      "args": ["tsx", "${CLAUDE_PROJECT_DIR:-.}/src/mcp/server.ts"],
       "env": {
         "COINGECKO_API_TIER": "public"
       }
@@ -90,19 +99,95 @@ Exchange holidays are not a separate session. A weekday follows the clock above.
 }
 ```
 
-After `npm run build`, the same server is `node dist/mcp/server.js`. Logs go to stderr so the stdio channel stays clean.
+Start `claude` in this repo and approve the project server. `${CLAUDE_PROJECT_DIR:-.}` is the project root Claude Code injects. User scope (`--scope user`) stores the server in `~/.claude.json` for every project; use an absolute script path there.
+
+### Codex CLI
+
+Add this table to `~/.codex/config.toml` (or to `.codex/config.toml` in a trusted project). The matching file is `examples/codex.config.toml`.
+
+```toml
+[mcp_servers.sofinance_coingecko]
+command = "npx"
+args = ["tsx", "/absolute/path/to/sofinance-coingecko-rwa-mcp/src/mcp/server.ts"]
+cwd = "/absolute/path/to/sofinance-coingecko-rwa-mcp"
+startup_timeout_sec = 20
+
+[mcp_servers.sofinance_coingecko.env]
+COINGECKO_API_TIER = "public"
+```
+
+Or from the shell:
+
+```bash
+codex mcp add sofinance_coingecko \
+  --env COINGECKO_API_TIER=public \
+  -- npx tsx /absolute/path/to/sofinance-coingecko-rwa-mcp/src/mcp/server.ts
+```
+
+`codex mcp add` writes the user file. Open Codex in this repo and run `/mcp` to confirm the server is connected.
+
+### Hermes Agent
+
+Hermes reads `~/.hermes/config.yaml`. Paste the block from `examples/hermes.config.yaml`:
+
+```yaml
+mcp_servers:
+  sofinance_coingecko:
+    command: "npx"
+    args: ["tsx", "/absolute/path/to/sofinance-coingecko-rwa-mcp/src/mcp/server.ts"]
+    cwd: "/absolute/path/to/sofinance-coingecko-rwa-mcp"
+    env:
+      COINGECKO_API_TIER: "public"
+```
+
+Or register it from the shell (`--args` must be last):
+
+```bash
+hermes mcp add sofinance_coingecko \
+  --env COINGECKO_API_TIER=public \
+  --command npx \
+  --args tsx /absolute/path/to/sofinance-coingecko-rwa-mcp/src/mcp/server.ts
+```
+
+Start a new `hermes chat` session, or run `/reload mcp`, so the tools load.
+
+### Cursor
+
+Save this as `.cursor/mcp.json` in the project (also in `examples/cursor.mcp.json`). Cursor launches it with the workspace as the working directory.
+
+```json
+{
+  "mcpServers": {
+    "sofinance-coingecko": {
+      "command": "npx",
+      "args": ["tsx", "src/mcp/server.ts"],
+      "env": {
+        "COINGECKO_API_TIER": "public"
+      }
+    }
+  }
+}
+```
+
+Reload MCP servers in Cursor settings after saving the file.
+
+## Prompts for a recording
+
+Paste one of these into Claude Code, Codex, Hermes, or Cursor after the server is connected:
+
+1. Optimize the NVDA same-stock LP range for the current US session. Compare Raydium CLMM, Meteora DLMM, and Orca Whirlpool, then give me the unsigned SoFinance link.
+2. Compare Raydium vs Meteora vs Orca for SPY and say which pool is winning Jupiter and Titan orderflow.
+3. List TSLA same-stock pools and prepare a SoFinance handoff for the leading concentrated pool.
+4. What US market session is active right now, and optimize the SPCX same-stock range for that session.
 
 ## Environment
 
 | Variable | Meaning |
 | --- | --- |
 | `COINGECKO_API_TIER` | `public` (default), `demo`, or `pro` |
-| `COINGECKO_API_KEY` | Sent as `x-cg-demo-api-key` or `x-cg-pro-api-key`. Ignored when tier is `public`. If a key is set and the tier is omitted, the client uses Demo. |
+| `COINGECKO_API_KEY` | Sent as `x-cg-demo-api-key` or `x-cg-pro-api-key`. Ignored when the tier is `public`. If a key is set and the tier is omitted, the client uses Demo. |
 | `COINGECKO_BASE_URL` | Optional host override |
 | `SOFINANCE_MIN_INTERVAL_MS` | Minimum gap between upstream calls. Default 400 on public, 150 on Demo/Pro |
-| `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` | Optional. Enables model tool-calling in the desk. With neither key, the built-in planner runs the same tools |
-| `LLM_PROVIDER` | `openai`, `anthropic`, or `builtin` |
-| `PORT` | Web desk port. Default `47821` |
 
 Public calls use `https://api.geckoterminal.com/api/v2/networks/solana/...`. Demo uses `https://api.coingecko.com/api/v3/onchain`. Pro uses `https://pro-api.coingecko.com/api/v3/onchain`. Search, pool, and OHLCV paths match across those hosts.
 
@@ -151,24 +236,6 @@ https://sofinancelab.xyz/app?network=solana&pool=POOL&dex=raydium-clmm&symbol=SP
 
 The unsigned object repeats those fields plus the session rationale. Review it, then sign in your own wallet.
 
-## Desk demo
-
-`npm run web` serves one page. Preset prompts:
-
-- Optimize NVDA same-stock LP range right now
-- Compare Raydium vs Meteora vs Orca for SPY
-- List TSLA same-stock pools and prepare a SoFinance handoff
-- Optimize SPCX same-stock range for the current session
-- What US market session is active right now?
-
-`npm run demo` is the same planner in the terminal. Pass a prompt to run once:
-
-```bash
-npm run demo -- Compare Raydium vs Meteora vs Orca for SPCX
-```
-
-If `OPENAI_API_KEY` or `ANTHROPIC_API_KEY` is present, the desk uses that model for tool calls. A failed model request falls back to the built-in planner so the tools still run. Set `LLM_PROVIDER=builtin` to force the planner.
-
 ## Tests
 
 ```bash
@@ -177,6 +244,6 @@ npm run typecheck
 npm run smoke
 ```
 
-Unit tests cover the session clock (including summer time), range math, cross-DEX ranking, the handoff URL, tool handlers, the built-in planner, the MCP transport, and a scan that rejects banned wording. Fixture rows are marked `dataSource: "fixture"` and are not live prints.
+Unit tests cover the session clock (including summer time), range math, cross-DEX ranking, the handoff URL, tool handlers, the MCP transport, and a scan that rejects banned wording. Fixture rows are marked `dataSource: "fixture"` and are not live prints.
 
 **Fees not guaranteed.**
