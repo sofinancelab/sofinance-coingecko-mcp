@@ -69,6 +69,13 @@ async function main(): Promise<void> {
     console.log(`NVDA lookup skipped after the SPCX read: ${message}`);
   }
 
+  const remote = await runtime.sofinance.listTools();
+  const remoteNames = new Set(remote.map((tool) => tool.name));
+  for (const name of ["positions_list", "position_get_range_status", "lp_open_prepare", "lp_add_prepare", "lp_withdraw_prepare", "tx_status"]) {
+    if (!remoteNames.has(name)) throw new Error(`SoFinance MCP is missing ${name}`);
+  }
+  console.log(`sofinance mcp tools ${remote.length} (read-only tools/list, no transaction sent)`);
+
   console.log(`SMOKE OK. ${FEE_DISCLAIMER}`);
 }
 

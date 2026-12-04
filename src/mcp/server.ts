@@ -10,7 +10,7 @@ export function createMcpServer(deps: ToolDeps): McpServer {
     name: "sofinance-coingecko-rwa",
     title: "SoFinance RWA desk",
     version: "1.0.0",
-    description: `Solana same-stock RWA pool snapshots, cross-DEX orderflow, and historical fee-data range optimization. Non-custodial SoFinance handoff. ${FEE_DISCLAIMER}`,
+    description: `Solana same-stock RWA pool snapshots, cross-DEX orderflow, historical fee-data range optimization, and a non-custodial SoFinance open, add, reduce, and close flow. ${FEE_DISCLAIMER}`,
     websiteUrl: "https://sofinancelab.xyz",
   });
 
@@ -21,7 +21,7 @@ export function createMcpServer(deps: ToolDeps): McpServer {
         title: spec.title,
         description: spec.description,
         inputSchema: spec.shape,
-        annotations: {
+        annotations: spec.annotations ?? {
           readOnlyHint: true,
           destructiveHint: false,
           openWorldHint: true,
@@ -49,7 +49,7 @@ function invokedDirectly(): boolean {
 
 async function main(): Promise<void> {
   const runtime = createRuntime();
-  const server = createMcpServer({ client: runtime.client, now: runtime.now });
+  const server = createMcpServer({ client: runtime.client, now: runtime.now, sofinance: runtime.sofinance });
   const transport = new StdioServerTransport();
   await server.connect(transport);
   console.error(`[sofinance-rwa] stdio ready (${runtime.source})`);

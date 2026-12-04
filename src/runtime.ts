@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import { loadConfig, sourceLabel } from "./config.js";
 import { createMarketData } from "./data/client.js";
 import { loadEnvFile } from "./env.js";
+import { SoFinanceClient } from "./sofinance/client.js";
 import type { MarketData } from "./types.js";
 
 export interface Runtime {
@@ -10,6 +11,7 @@ export interface Runtime {
   source: string;
   now: () => Date;
   env: NodeJS.ProcessEnv;
+  sofinance: SoFinanceClient;
 }
 
 export function createRuntime(): Runtime {
@@ -22,5 +24,6 @@ export function createRuntime(): Runtime {
     source: sourceLabel(config),
     now: () => new Date(),
     env: process.env,
+    sofinance: SoFinanceClient.fromEnv(process.env),
   };
 }

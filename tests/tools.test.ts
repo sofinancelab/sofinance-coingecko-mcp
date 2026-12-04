@@ -6,18 +6,27 @@ import type { ToolDeps } from "../src/mcp/tools.js";
 const now = () => new Date("2026-12-03T15:00:00.000Z");
 
 function deps(): ToolDeps {
-  return { client: new FixtureMarketData("NVDA"), now };
+  return {
+    client: new FixtureMarketData("NVDA"),
+    now,
+    sofinance: {
+      async callTool() {
+        throw new Error("SoFinance bridge was not part of this call");
+      },
+    },
+  };
 }
 
 describe("MCP tool handlers", () => {
-  it("exposes the five desk tools", () => {
-    expect(toolNames()).toEqual([
+  it("keeps the five CoinGecko tools first", () => {
+    expect(toolNames().slice(0, 5)).toEqual([
       "list_rwa_stock_pools",
       "compare_dex_orderflow",
       "optimize_lp_range",
       "prepare_sofinance_handoff",
       "get_us_market_session",
     ]);
+    expect(toolNames()).toHaveLength(16);
   });
 
   it("lists fixture pools with an explicit fixture label", async () => {

@@ -3,25 +3,25 @@ import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { describe, expect, it } from "vitest";
 import { FixtureMarketData } from "../src/data/fixtures.js";
 import { createMcpServer } from "../src/mcp/server.js";
+import { toolNames } from "../src/mcp/tools.js";
 
 describe("MCP stdio server", () => {
   it("lists tools and answers a session call over the in-memory transport", async () => {
     const server = createMcpServer({
       client: new FixtureMarketData(),
       now: () => new Date("2026-12-03T15:00:00.000Z"),
+      sofinance: {
+        async callTool() {
+          throw new Error("SoFinance bridge was not part of this call");
+        },
+      },
     });
     const client = new Client({ name: "sofinance-test", version: "1.0.0" });
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
     await Promise.all([client.connect(clientTransport), server.connect(serverTransport)]);
     try {
       const listed = await client.listTools();
-      expect(listed.tools.map((tool) => tool.name).sort()).toEqual([
-        "compare_dex_orderflow",
-        "get_us_market_session",
-        "list_rwa_stock_pools",
-        "optimize_lp_range",
-        "prepare_sofinance_handoff",
-      ]);
+      expect(listed.tools.map((tool) => tool.name).sort()).toEqual([...toolNames()].sort());
       const result = await client.callTool({
         name: "get_us_market_session",
         arguments: { at: "2026-12-03T15:00:00.000Z" },

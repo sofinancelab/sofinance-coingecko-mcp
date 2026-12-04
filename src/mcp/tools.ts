@@ -5,11 +5,14 @@ import { buildHandoff } from "../engine/handoff.js";
 import { compareOrderflow, type OrderflowReport } from "../engine/orderflow.js";
 import { optimizeRanges, type OptimizationResult } from "../engine/optimizer.js";
 import { sessionSnapshot, type SessionSnapshot } from "../engine/session.js";
+import { LIFECYCLE_SPECS, runLifecycle, summarizeLifecycle } from "./lifecycle.js";
+import type { SoFinanceRpc } from "../sofinance/client.js";
 import type { MarketData, PoolListResult, PoolSnapshot, Timeframe } from "../types.js";
 
 export interface ToolDeps {
   client: MarketData;
   now: () => Date;
+  sofinance: SoFinanceRpc;
 }
 
 export interface ToolOutput {
@@ -52,7 +55,7 @@ export const handoffShape = {
   lowerPrice: z.number().positive().optional(),
   upperPrice: z.number().positive().optional(),
   rangeWidthPct: z.number().positive().optional(),
-  session: z.enum(["regular", "extended", "weekend_closed"]).optional(),
+  session: z.enum(["regular", "extended", "overnight_closed", "weekend_closed"]).optional(),
   rationale: z.string().min(1).max(2000).optional(),
 } satisfies ZodRawShape;
 
@@ -60,12 +63,13 @@ export const sessionShape = {
   at: z.string().datetime({ offset: true }).optional().describe("ISO timestamp. Defaults to now."),
 } satisfies ZodRawShape;
 
-interface ToolSpec {
+export interface ToolSpec {
   name: string;
   title: string;
   description: string;
   shape: ZodRawShape;
   parameters: Record<string, unknown>;
+  annotations?: { readOnlyHint: boolean; destructiveHint: boolean; openWorldHint: boolean };
 }
 
 const objectSchema = (properties: Record<string, unknown>, required: string[]): Record<string, unknown> => ({
@@ -135,7 +139,7 @@ export const TOOL_SPECS: readonly ToolSpec[] = [
         lowerPrice: { type: "number" },
         upperPrice: { type: "number" },
         rangeWidthPct: { type: "number" },
-        session: { type: "string", enum: ["regular", "extended", "weekend_closed"] },
+        session: { type: "string", enum: ["regular", "extended", "overnight_closed", "weekend_closed"] },
         rationale: { type: "string" },
       },
       [],
@@ -145,7 +149,7 @@ export const TOOL_SPECS: readonly ToolSpec[] = [
     name: "get_us_market_session",
     title: "US market session",
     description:
-      "Return the current NYSE session (regular, extended, or weekend_closed) in America/New_York, plus the session clock and the next boundary.",
+      "Return the current NYSE session (regular, extended, overnight_closed, or weekend_closed) in America/New_York, plus the session clock and the next boundary.",
     shape: sessionShape,
     parameters: objectSchema(
       {
@@ -154,6 +158,7 @@ export const TOOL_SPECS: readonly ToolSpec[] = [
       [],
     ),
   },
+  ...LIFECYCLE_SPECS,
 ];
 
 export async function invokeTool(name: string, args: unknown, deps: ToolDeps): Promise<ToolOutput> {
@@ -181,7 +186,7 @@ async function dispatch(name: string, args: unknown, deps: ToolDeps): Promise<un
     case "get_us_market_session":
       return session(args, deps);
     default:
-      throw new Error(`Unknown tool ${name}`);
+      return runLifecycle(name, args, deps);
   }
 }
 
@@ -331,7 +336,7 @@ function summarize(name: string, data: unknown): string {
     return typeof record.deepLink === "string" ? record.deepLink : "Handoff ready";
   }
   if (name === "get_us_market_session") return String(record.label ?? "Session");
-  return name;
+  return summarizeLifecycle(name, data) ?? name;
 }
 
 function asRecord(value: unknown): Record<string, unknown> {
