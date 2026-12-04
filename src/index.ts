@@ -8,3 +8,5 @@ export { compareOrderflow } from "./engine/orderflow.js";
 export { buildHandoff } from "./engine/handoff.js";
 export { invokeTool, toolNames } from "./mcp/tools.js";
 export { createMcpServer } from "./mcp/server.js";
+export { SoFinanceClient, loadSoFinanceConfig } from "./sofinance/client.js";
+export { assessPositionHealth } from "./sofinance/health.js";
