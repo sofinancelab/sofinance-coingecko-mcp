@@ -36,7 +36,7 @@ describe("MCP tool handlers", () => {
     expect(data.dataSource).toBe("fixture");
     expect(data.note).toContain("FIXTURE DATA");
     expect(data.pools).toHaveLength(3);
-    expect(data.disclaimer).toBe("Fees not guaranteed");
+    expect(data.disclaimer).toBe("Estimates are based on past data");
   });
 
   it("optimizes a flat fixture path to Tight and builds a handoff", async () => {

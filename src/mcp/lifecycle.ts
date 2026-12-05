@@ -156,7 +156,7 @@ export const LIFECYCLE_SPECS: readonly LifecycleSpec[] = [
     name: "inspect_position_health",
     title: "Inspect position health",
     description:
-      "Read on-chain range status and holding performance for one position, then compare them with the current NYSE session. Flags a range edge, a weekday overnight close, and a weekend close. Fees not guaranteed.",
+      "Read on-chain range status and holding performance for one position, then compare them with the current NYSE session. Flags a range edge, a weekday overnight close, and a weekend close.",
     shape: inspectShape,
     parameters: objectSchema(
       {
@@ -174,7 +174,7 @@ export const LIFECYCLE_SPECS: readonly LifecycleSpec[] = [
     name: "quote_open_position",
     title: "Quote open position",
     description:
-      "Quote a new SoFinance open. Forwards to lp_open_quote. Requires SOFINANCE_MCP_TOKEN. Nothing is signed or sent. Fees not guaranteed.",
+      "Quote a new SoFinance open. Forwards to lp_open_quote. Requires SOFINANCE_MCP_TOKEN. Nothing is signed or sent.",
     shape: openShape,
     parameters: objectSchema(
       {
@@ -197,7 +197,7 @@ export const LIFECYCLE_SPECS: readonly LifecycleSpec[] = [
     name: "prepare_open_position",
     title: "Prepare open position",
     description:
-      "Prepare an unsigned SoFinance open. Forwards to lp_open_prepare and returns the sign link, unsigned transaction, and permit. The user signs locally. Requires SOFINANCE_MCP_TOKEN. Fees not guaranteed.",
+      "Prepare an unsigned SoFinance open. Forwards to lp_open_prepare and returns the sign link, unsigned transaction, and permit. The user signs locally. Requires SOFINANCE_MCP_TOKEN.",
     shape: prepareOpenShape,
     parameters: objectSchema(
       {
@@ -239,7 +239,7 @@ export const LIFECYCLE_SPECS: readonly LifecycleSpec[] = [
     name: "quote_add_liquidity",
     title: "Quote add liquidity",
     description:
-      "Quote adding liquidity to an existing position. Forwards to lp_add_quote. Requires SOFINANCE_MCP_TOKEN. Nothing is signed or sent. Fees not guaranteed.",
+      "Quote adding liquidity to an existing position. Forwards to lp_add_quote. Requires SOFINANCE_MCP_TOKEN. Nothing is signed or sent.",
     shape: addShape,
     parameters: objectSchema(
       {
@@ -259,7 +259,7 @@ export const LIFECYCLE_SPECS: readonly LifecycleSpec[] = [
     name: "prepare_add_liquidity",
     title: "Prepare add liquidity",
     description:
-      "Prepare an unsigned add. Forwards to lp_add_prepare and returns the sign link, unsigned transaction, and permit. The user signs locally. Requires SOFINANCE_MCP_TOKEN. Fees not guaranteed.",
+      "Prepare an unsigned add. Forwards to lp_add_prepare and returns the sign link, unsigned transaction, and permit. The user signs locally. Requires SOFINANCE_MCP_TOKEN.",
     shape: addShape,
     parameters: objectSchema(
       {
@@ -318,7 +318,7 @@ export const LIFECYCLE_SPECS: readonly LifecycleSpec[] = [
     name: "prepare_withdraw_or_close",
     title: "Prepare reduce or close",
     description:
-      "Prepare an unsigned reduce or close. Forwards to lp_withdraw_prepare. percent 1–99 reduces the position. percent 100 closes it. Returns the sign link, unsigned transaction, and permit. Requires SOFINANCE_MCP_TOKEN. Fees not guaranteed.",
+      "Prepare an unsigned reduce or close. Forwards to lp_withdraw_prepare. percent 1–99 reduces the position. percent 100 closes it. Returns the sign link, unsigned transaction, and permit. Requires SOFINANCE_MCP_TOKEN.",
     shape: withdrawShape,
     parameters: objectSchema(
       {
@@ -390,13 +390,13 @@ export async function runLifecycle(name: string, args: unknown, deps: LifecycleD
     case "quote_open_position":
       return forward("lp_open_quote", openShape, args, deps);
     case "prepare_open_position":
-      return forward("lp_open_prepare", prepareOpenShape, args, deps);
+      return withFloorRetry("lp_open_prepare", prepareOpenShape, args, deps);
     case "submit_open_position":
       return forward("lp_open_submit", openSubmitShape, args, deps);
     case "quote_add_liquidity":
       return forward("lp_add_quote", addShape, args, deps);
     case "prepare_add_liquidity":
-      return forward("lp_add_prepare", addShape, args, deps);
+      return withFloorRetry("lp_add_prepare", addShape, args, deps);
     case "submit_add_liquidity":
       return forward("lp_add_submit", addSubmitShape, args, deps);
     case "prepare_withdraw_or_close":
@@ -473,6 +473,21 @@ async function prepareWithdraw(args: unknown, deps: LifecycleDeps): Promise<unkn
     throw new Error("Provide percent (1–99 reduces, 100 closes) or targetUSDC");
   }
   return forward("lp_withdraw_prepare", withdrawShape, parsed, deps);
+}
+
+// Optional: when the resale check misses by a little, retry once at the server's suggested floor.
+// Off unless SOFINANCE_AUTO_FLOOR_MIN_BPS is set; never goes below that minimum. The preview still shows the cost.
+async function withFloorRetry(upstream: string, shape: ZodRawShape, args: unknown, deps: LifecycleDeps): Promise<unknown> {
+  const min = Number(process.env.SOFINANCE_AUTO_FLOOR_MIN_BPS ?? "");
+  try {
+    return await forward(upstream, shape, args, deps);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    const match = /Lower resaleFloorBps to (\d+)/.exec(message);
+    const suggested = match ? Number(match[1]) : NaN;
+    if (!Number.isFinite(min) || min <= 0 || !Number.isFinite(suggested) || suggested < min) throw error;
+    return forward(upstream, shape, { ...asRecord(args), resaleFloorBps: suggested }, deps);
+  }
 }
 
 async function forward(upstream: string, shape: ZodRawShape, args: unknown, deps: LifecycleDeps): Promise<unknown> {

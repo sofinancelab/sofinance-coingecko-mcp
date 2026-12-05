@@ -1,25 +1,104 @@
 # SoFinance CoinGecko RWA MCP server
 
-SoFinance Team MCP server for the Long Tail CoinGecko API Hackathon on Solana (AI Agents track).
+SoFinance team MCP server for the Long Tail CoinGecko API Hackathon on Solana (AI Agents track).
 
-Claude Code, Codex, Hermes, and Cursor drive it over stdio. It reads public Solana pool data, compares same-stock RWA venues, and runs **historical fee-data range optimization** around the US cash session. A concentrated position can **collect trading fees** only while price stays inside the range. **Fees not guaranteed.**
+Claude Code, Codex, Hermes, and Cursor drive it over stdio. It reads public Solana pool data, compares same-stock RWA venues, and runs **historical fee-data range optimization** around the US cash session. A concentrated position can **collect trading fees** only while price stays inside the range. When the server ranks pools it reports **Est. fee APR X% (based on past data, not guaranteed)** once, next to that figure.
 
 The server is non-custodial. It never asks for, stores, or signs with a private key. Each handoff is a SoFinance review link plus unsigned position parameters for the user's own wallet.
 
-Same-stock means the pool pairs a ticker with its xStock: `SPCX/SPCXx`, `ANT/ANTx`, `NVDA/NVDAx`, `SPY/SPYx`, `TSLA/TSLAx`, or any other Solana pair that follows that suffix.
+Live app: [https://sofinancelab.xyz](https://sofinancelab.xyz)
 
-## Quickstart
+## Demo video
+
+[Add the public demo video link here (YouTube, Loom, or X).](#)
+
+The submitted recording is a real Claude Code session: USDC in, a Raydium CLMM SPCX/SPCXx position, a small add, a 50% reduce, a close back to USDC, and a short summary. One Phantom approval, then the later sends reuse that allow. Length is under three minutes.
+
+## Setup
 
 ```bash
 npm install
+cp .env.example .env
 npm test
 npm run smoke
 npm run mcp
 ```
 
-No API key is required. Public GeckoTerminal Solana endpoints are the default. `npm run mcp` speaks MCP on stdin/stdout and writes logs to stderr. `npm run smoke` is a read-only live check of those public endpoints plus the range and handoff path. `npm test` stays offline and labels every synthetic row `fixture`.
+No API key is required for the default public GeckoTerminal Solana endpoints. `npm run mcp` speaks MCP on stdin/stdout and writes logs to stderr. `npm run smoke` is a read-only live check of those public endpoints plus the range and handoff path. `npm test` stays offline and labels every synthetic row `fixture`. After `npm run build`, the same process is `node dist/mcp/server.js`.
 
-After `npm run build`, the same process is `node dist/mcp/server.js`.
+Edit `.env` only for a CoinGecko key, a SoFinance session token, or the optional concise/wallet-bridge settings. The file lists every variable. Never commit `.env` or a real token.
+
+Position reads and `check_tx_status` call `https://sofinancelab.xyz/api/mcp` with no token. Open, add, reduce, and close need `SOFINANCE_MCP_TOKEN`. Create that token at [sofinancelab.xyz/app/ai](https://sofinancelab.xyz/app/ai) by connecting a wallet and signing there. It lasts 24 hours. This server never accepts a private key.
+
+### Concise output and the Claude Code stage
+
+The demo uses `SOFINANCE_OUTPUT=concise`. In that mode, tool results are short plain-language cards instead of JSON. Unsigned transactions are parked as a `preparedRef` under `SOFINANCE_PREPARED_DIR`.
+
+A sanitized copy of the Claude Code project from the video is in [`examples/claude-code`](examples/claude-code), including `CLAUDE.md`, the SoFinance output style, and `mcp.json.example`. The Phantom wallet bridge is in [`examples/wallet-bridge`](examples/wallet-bridge). Sending stays **off** unless you set `BRIDGE_ALLOW_SEND=1`; leave that variable unset for any rehearsal. After a live session, remove it again.
+
+`prepare_open_position` and `prepare_add_liquidity` take `inputMint` as a mint address. Use the USDC mint `EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v`.
+
+### Connect a host
+
+Install dependencies once in this repo. Replace `/absolute/path/to/sofinance-coingecko-mcp` with the repo path on your machine. Public mode needs no key. To use a CoinGecko key, set `COINGECKO_API_TIER` to `demo` or `pro` and set `COINGECKO_API_KEY` in the same `env` block. The server also reads a `.env` file from the working directory and the repo root, and it does not override variables the host already set.
+
+Ready-to-paste host files live in `examples/`: `claude.mcp.json`, `cursor.mcp.json`, `codex.config.toml`, and `hermes.config.yaml`. For Claude Code from the repo root:
+
+```bash
+claude mcp add --transport stdio --scope project sofinance-coingecko \
+  --env COINGECKO_API_TIER=public \
+  --env SOFINANCE_OUTPUT=concise \
+  -- npx tsx "${PWD}/src/mcp/server.ts"
+```
+
+## How CoinGecko API is used
+
+CoinGecko data is the market layer the agent reads before it does anything with a wallet.
+
+- `list_rwa_stock_pools` and `compare_dex_orderflow` pull Solana same-stock pool snapshots from GeckoTerminal (on-chain data via the CoinGecko API): price, depth, 24h volume, fee tier, and venue. The agent uses those figures to say which pool is best to provide liquidity in right now.
+- Est. fee APR is 24h fees paid to LPs divided by pool depth, annualized. The concise view writes **Est. fee APR X% (based on past data, not guaranteed)** once, next to the top pool.
+- `optimize_lp_range` uses GeckoTerminal OHLCV candles and 24h volume to score Tight, Balanced, and Wide coverage around the current US cash session (**historical fee-data range optimization**).
+- Every pool or range reply in concise mode ends with `Source: GeckoTerminal · Powered by CoinGecko API`, next to the data, following the [CoinGecko attribution guide](https://brand.coingecko.com/resources/attribution-guide).
+
+Public, keyless GeckoTerminal endpoints are the default. A demo or pro key is optional and is never required to try the server.
+
+## How Solana is used
+
+- All pools, candles, and fee tiers in this server are Solana on-chain markets (Raydium CLMM, Meteora DLMM, Orca Whirlpool, and similar venues).
+- Open, add, reduce, and close prepare **unsigned** Solana transactions for a Raydium CLMM position. The person signs in their own wallet (Phantom in the demo) and can submit through this server or the [SoFinance app](https://sofinancelab.xyz).
+- The optional wallet bridge reviews a prepared transaction against the Solana account, simulates it with Phantom, and will send only when `BRIDGE_ALLOW_SEND=1` and the guards pass (allow-listed pool, USD and transaction caps, a clean simulation).
+- USDC in and USDC out: opens and adds spend USDC; a reduce or close can return USDC, including a second Jupiter swap step when the withdraw cannot fit in one transaction.
+- The server never holds the person's private key.
+
+## Built from Dec 1, 2026
+
+This repository already had the CoinGecko/GeckoTerminal pool tools, the session clock, and historical fee-data range optimization. The feature built from 1 December 2026, and shown in the demo, is a **concise, USDC-in/USDC-out agent path** that can actually open, add to, reduce, and close a Solana LP position:
+
+- `SOFINANCE_OUTPUT=concise` turns tool results into short person-facing cards, with unsigned transactions parked by reference.
+- Pool ranking answers "which pool is best to provide liquidity in right now" with depth, 24h volume, and a single Est. fee APR disclaimer.
+- A Phantom wallet bridge reviews and (only when enabled) sends the prepared transaction, so the host never prints a raw transaction.
+- Opens and adds take USDC (`inputMint` set to the USDC mint). Reduce and close can return USDC, including a two-step withdraw-then-swap when needed.
+- Safety for a live demo: sending defaults off, and an optional one-session allow is capped by pool, USD, and transaction count.
+
+## Screenshots
+
+From the recorded Claude Code session (the same session as the demo video). On-chain data in these frames is attributed to GeckoTerminal, powered by CoinGecko API.
+
+![Best pool to provide liquidity, with Est. fee APR and the CoinGecko attribution line](docs/images/01-best-pool.png)
+
+![Open-position preview: 9 USDC in, range, estimated cost, Phantom simulation passed](docs/images/02-open-preview.png)
+
+![Position health after the add: in range, value, and the weekend session](docs/images/03-position-health.png)
+
+![Close and a short USDC summary of the session](docs/images/04-summary.png)
+
+## Attribution
+
+On-chain pool, volume, depth, and candle data displayed by this server comes from GeckoTerminal, via the CoinGecko API. Concise replies place this line next to that data:
+
+Source: GeckoTerminal · Powered by CoinGecko API
+
+That wording follows the official [CoinGecko attribution guide](https://brand.coingecko.com/resources/attribution-guide) for on-chain data. The same credit appears in the demo video footer.
 
 ## Architecture
 
@@ -31,6 +110,7 @@ flowchart LR
   Data[Market data client]
   API[GeckoTerminal or CoinGecko on-chain]
   Remote[SoFinance remote MCP]
+  Bridge[Optional Phantom wallet bridge]
   Link[Local wallet sign link]
 
   Host --> MCP
@@ -39,16 +119,19 @@ flowchart LR
   Data --> API
   MCP --> Remote
   Remote --> Link
+  Host --> Bridge
+  Bridge --> Link
 ```
 
 | Path | Role |
 | --- | --- |
 | `src/data` | GeckoTerminal / CoinGecko client, TTL cache, retry, same-stock discovery |
 | `src/engine` | NYSE session clock, historical fee-data range optimization, cross-DEX rank, handoff link |
-| `src/mcp` | stdio MCP server: five CoinGecko tools plus the wallet lifecycle |
+| `src/mcp` | stdio MCP server: market tools, wallet lifecycle, and concise presentation |
 | `src/sofinance` | JSON-RPC client for the SoFinance remote MCP |
+| `examples/wallet-bridge` | Optional Phantom review-and-send bridge (sending off by default) |
+| `examples/claude-code` | Sanitized Claude Code stage: `CLAUDE.md`, output style, host config |
 | `src/scripts/smoke.ts` | Live read-only GeckoTerminal check |
-| `examples` | Copy-paste host configs |
 | `tests` | Offline unit tests, including a banned-word scan |
 
 ## MCP tools
@@ -74,228 +157,21 @@ Session clock:
 - Weekday overnight close: Mon–Fri 20:00–04:00
 - Weekend close: Saturday and Sunday
 
-Thursday 20:25 ET is `overnight_closed`. Saturday is `weekend_closed`.
+Thursday 20:25 ET is `overnight_closed`. Saturday is `weekend_closed`. Exchange holidays are not a separate session. Candles are classified by their open time.
 
-Exchange holidays are not a separate session. A weekday follows the clock above. Candles are classified by their open time.
-
-## Connect a host
-
-Install dependencies once in this repo. Replace `/absolute/path/to/sofinance-coingecko-rwa-mcp` with the repo path on your machine. Public mode needs no key. To use a CoinGecko key, set `COINGECKO_API_TIER` to `demo` or `pro` and set `COINGECKO_API_KEY` in the same `env` block.
-
-The server also reads a `.env` file from the process working directory and from the repo root, and it does not override variables the host already set.
-
-Position reads and `check_tx_status` call `https://sofinancelab.xyz/api/mcp` with no token. Open, add, reduce, and close need `SOFINANCE_MCP_TOKEN`. Create that token at [sofinancelab.xyz/app/ai](https://sofinancelab.xyz/app/ai) by connecting a wallet and signing there. It lasts 24 hours. Put it in the host `env` block. This server never accepts a private key. Prepare tools return a sign link, an unsigned transaction, and a permit. The wallet signs locally, then a submit tool broadcasts that signed transaction.
-
-### Claude Code
-
-From the repo root:
-
-```bash
-claude mcp add --transport stdio --scope project sofinance-coingecko \
-  --env COINGECKO_API_TIER=public \
-  -- npx tsx "${PWD}/src/mcp/server.ts"
-```
-
-That writes `.mcp.json`. The same file, ready to commit or paste, is `examples/claude.mcp.json`:
-
-```json
-{
-  "mcpServers": {
-    "sofinance-coingecko": {
-      "type": "stdio",
-      "command": "npx",
-      "args": ["tsx", "${CLAUDE_PROJECT_DIR:-.}/src/mcp/server.ts"],
-      "env": {
-        "COINGECKO_API_TIER": "public",
-        "SOFINANCE_MCP_URL": "https://sofinancelab.xyz/api/mcp"
-      }
-    }
-  }
-}
-```
-
-Start `claude` in this repo and approve the project server. `${CLAUDE_PROJECT_DIR:-.}` is the project root Claude Code injects. User scope (`--scope user`) stores the server in `~/.claude.json` for every project; use an absolute script path there.
-
-### Codex CLI
-
-Add this table to `~/.codex/config.toml` (or to `.codex/config.toml` in a trusted project). The matching file is `examples/codex.config.toml`.
-
-```toml
-[mcp_servers.sofinance_coingecko]
-command = "npx"
-args = ["tsx", "/absolute/path/to/sofinance-coingecko-rwa-mcp/src/mcp/server.ts"]
-cwd = "/absolute/path/to/sofinance-coingecko-rwa-mcp"
-startup_timeout_sec = 20
-
-[mcp_servers.sofinance_coingecko.env]
-COINGECKO_API_TIER = "public"
-SOFINANCE_MCP_URL = "https://sofinancelab.xyz/api/mcp"
-# SOFINANCE_MCP_TOKEN = "paste-the-24h-token"
-```
-
-Or from the shell:
-
-```bash
-codex mcp add sofinance_coingecko \
-  --env COINGECKO_API_TIER=public \
-  -- npx tsx /absolute/path/to/sofinance-coingecko-rwa-mcp/src/mcp/server.ts
-```
-
-`codex mcp add` writes the user file. Open Codex in this repo and run `/mcp` to confirm the server is connected.
-
-### Hermes Agent
-
-Hermes reads `~/.hermes/config.yaml`. Paste the block from `examples/hermes.config.yaml`:
-
-```yaml
-mcp_servers:
-  sofinance_coingecko:
-    command: "npx"
-    args: ["tsx", "/absolute/path/to/sofinance-coingecko-rwa-mcp/src/mcp/server.ts"]
-    cwd: "/absolute/path/to/sofinance-coingecko-rwa-mcp"
-    env:
-      COINGECKO_API_TIER: "public"
-      SOFINANCE_MCP_URL: "https://sofinancelab.xyz/api/mcp"
-      # SOFINANCE_MCP_TOKEN: "${SOFINANCE_MCP_TOKEN}"
-```
-
-Or register it from the shell (`--args` must be last):
-
-```bash
-hermes mcp add sofinance_coingecko \
-  --env COINGECKO_API_TIER=public \
-  --command npx \
-  --args tsx /absolute/path/to/sofinance-coingecko-rwa-mcp/src/mcp/server.ts
-```
-
-Start a new `hermes chat` session, or run `/reload mcp`, so the tools load.
-
-### Cursor
-
-Save this as `.cursor/mcp.json` in the project (also in `examples/cursor.mcp.json`). Cursor launches it with the workspace as the working directory.
-
-```json
-{
-  "mcpServers": {
-    "sofinance-coingecko": {
-      "command": "npx",
-      "args": ["tsx", "src/mcp/server.ts"],
-      "env": {
-        "COINGECKO_API_TIER": "public",
-        "SOFINANCE_MCP_URL": "https://sofinancelab.xyz/api/mcp"
-      }
-    }
-  }
-}
-```
-
-Reload MCP servers in Cursor settings after saving the file.
+Same-stock means the pool pairs a ticker with its xStock: `SPCX/SPCXx`, `ANT/ANTx`, `NVDA/NVDAx`, `SPY/SPYx`, `TSLA/TSLAx`, or any other Solana pair that follows that suffix.
 
 ## Lifecycle
 
-Ask, then open, add, reduce, and close. Analysis uses CoinGecko and GeckoTerminal. Wallet state and transactions use the SoFinance remote MCP. Each prepare step stops at an unsigned transaction. Sign it in your own wallet, then pass the signed transaction back to the matching submit tool.
+Ask, then open, add, reduce, and close. Analysis uses CoinGecko and GeckoTerminal. Wallet state and transactions use the SoFinance remote MCP, or the optional wallet bridge. Each prepare step stops at an unsigned transaction.
 
-1. **Ask.** `get_us_market_session`, `list_rwa_stock_pools`, `compare_dex_orderflow`, and `optimize_lp_range` size a range. `list_wallet_positions` and `inspect_position_health` read the wallet. Health adds the NYSE session, including `overnight_closed` on a weekday night and `weekend_closed` on Saturday or Sunday.
-2. **Open.** `quote_open_position`, then `prepare_open_position`. The result has a sign link, `unsignedTransaction`, and `permit`. `submit_open_position` takes the signed transaction plus that permit and summary.
-3. **Add.** `quote_add_liquidity`, then `prepare_add_liquidity`, then `submit_add_liquidity` with the prepare fields unchanged.
-4. **Reduce.** `prepare_withdraw_or_close` with `percent` from 1 to 99, then `submit_withdraw_or_close`.
+1. **Ask.** `get_us_market_session`, `list_rwa_stock_pools`, `compare_dex_orderflow`, and `optimize_lp_range` size a range. `list_wallet_positions` and `inspect_position_health` read the wallet.
+2. **Open.** `quote_open_position` or `prepare_open_position` with `inputMint` set to the USDC mint. Sign locally, then submit, or confirm through the wallet bridge.
+3. **Add.** The same pattern with `prepare_add_liquidity`.
+4. **Reduce.** `prepare_withdraw_or_close` with `percent` from 1 to 99 and `receive` `"usdc"`.
 5. **Close.** The same withdraw tools with `percent` 100. `check_tx_status` reads the signature afterward.
 
-Fees not guaranteed.
-
-### Prompts
-
-Paste these into Claude Code, Codex, Hermes, or Cursor after the server is connected. Replace the wallet, pool, and mint with addresses from the earlier tool results.
-
-Ask:
-
-```text
-What US session is active right now? List SPCX same-stock pools, compare Raydium CLMM, Meteora DLMM, and Orca Whirlpool, and optimize the LP range. Then list positions for wallet WALLET and inspect the health of position mint MINT.
-```
-
-Open:
-
-```text
-Quote opening a position in pool POOL for wallet WALLET with 10 USDC (inputKind token). Then prepare the unsigned open and give me the sign link, unsigned transaction, and permit. I will sign it locally.
-```
-
-Add:
-
-```text
-Quote adding 5 USDC to position mint MINT for wallet WALLET. Then prepare the unsigned add and stop so I can sign it locally.
-```
-
-Reduce:
-
-```text
-Prepare a 25 percent reduction of position mint MINT for wallet WALLET. Do not close it. Give me the sign link and unsigned transaction.
-```
-
-Close:
-
-```text
-Prepare a full close of position mint MINT for wallet WALLET with percent 100, receiving USDC. After I sign locally, submit the signed transaction, then check the signature status.
-```
-
-## Environment
-
-| Variable | Meaning |
-| --- | --- |
-| `COINGECKO_API_TIER` | `public` (default), `demo`, or `pro` |
-| `COINGECKO_API_KEY` | Sent as `x-cg-demo-api-key` or `x-cg-pro-api-key`. Ignored when the tier is `public`. If a key is set and the tier is omitted, the client uses Demo. |
-| `COINGECKO_BASE_URL` | Optional host override |
-| `SOFINANCE_MIN_INTERVAL_MS` | Minimum gap between CoinGecko calls. Default 400 on public, 150 on Demo/Pro |
-| `SOFINANCE_MCP_URL` | SoFinance JSON-RPC endpoint. Default `https://sofinancelab.xyz/api/mcp` |
-| `SOFINANCE_MCP_TOKEN` | Bearer token for open, add, reduce, and close. Omit it for position reads and `check_tx_status` |
-
-Public calls use `https://api.geckoterminal.com/api/v2/networks/solana/...`. Demo uses `https://api.coingecko.com/api/v3/onchain`. Pro uses `https://pro-api.coingecko.com/api/v3/onchain`. Search, pool, and OHLCV paths match across those hosts.
-
-The client caches search snapshots for 60 seconds and candles for 180 seconds, retries 429 and 5xx with backoff, and honors `Retry-After` up to 8 seconds. It does not invent prices when a call fails.
-
-Copy `.env.example` to `.env` if you want local keys. The process environment wins over the file.
-
-## Range score
-
-Historical fee-data range optimization uses pair-price candles (`currency=token`), with USD volume attached when the candle endpoint provides it.
-
-Presets are symmetric around parity when the traded median and the live pool price sit within 15 bps of 1. If the live price has moved off that cluster, the anchor follows the live price so the range is where the pool is trading now. Otherwise the anchor is the volume-weighted median.
-
-| Preset | Full width |
-| --- | --- |
-| Tight | 0.30% (±0.15%) |
-| Balanced | 1.00% (±0.50%) |
-| Wide | 3.00% (±1.50%) |
-
-```
-concentration = widest candidate width / this width
-in-range volume share = volume-weighted overlap of each candle with the range
-fee capture = concentration × in-range volume share
-session score = concentration × (0.55 × full-sample share + 0.45 × current-session share)
-```
-
-The leading score is the recommendation. That is an estimate of relative fee capture, not a promise. **Fees not guaranteed.**
-
-## Orderflow
-
-Pools for one same-stock root are ranked with:
-
-```
-score = 0.70 × 24h volume share + 0.20 × turnover vs the best turnover + 0.10 × depth share
-```
-
-Turnover is 24h volume / depth. When a snapshot publishes `pool_fee_percentage`, fee efficiency is volume × fee rate / depth. GeckoTerminal often omits that field; the rank then uses turnover and says so. The pool with the most 24h volume is treated as the observable footprint of Jupiter and Titan routed flow. The handoff prefers the leader among Raydium CLMM, Meteora DLMM, and Orca Whirlpool.
-
-GeckoTerminal files Meteora DLMM pools under dex id `meteora` (DAMM is `meteora-damm-v2` and is not labeled DLMM). Orca whirlpool pools use dex id `orca`.
-
-## Handoff link
-
-```
-https://sofinancelab.xyz/app?network=solana&pool=POOL&dex=raydium-clmm&symbol=SPCX&lower=0.99850000&upper=1.00150000&width_pct=0.3000&session=regular
-```
-
-The unsigned object repeats those fields plus the session rationale. Review it, then sign in your own wallet.
-
-## Tests
+## Development
 
 ```bash
 npm test
@@ -303,6 +179,6 @@ npm run typecheck
 npm run smoke
 ```
 
-Unit tests cover the session clock (including summer time), range math, cross-DEX ranking, the handoff URL, tool handlers, the MCP transport, and a scan that rejects banned wording. Fixture rows are marked `dataSource: "fixture"` and are not live prints.
+Unit tests cover the session clock (including summer time), range math, cross-DEX ranking, the handoff URL, tool handlers, the MCP transport, concise presentation constraints, and a scan that rejects banned wording. Fixture rows are marked `dataSource: "fixture"` and are not live prints.
 
-**Fees not guaranteed.**
+The leading range score is the recommendation. That is an estimate of relative fee capture, not a promise.

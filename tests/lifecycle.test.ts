@@ -90,7 +90,7 @@ describe("lifecycle tools", () => {
     const data = health.data as { health: { offSession: boolean }; session: { session: string }; disclaimer: string };
     expect(data.session.session).toBe("overnight_closed");
     expect(data.health.offSession).toBe(true);
-    expect(data.disclaimer).toBe("Fees not guaranteed");
+    expect(data.disclaimer).toBe("Estimates are based on past data");
     expect(bridge.calls.map((call) => call.name)).toEqual([
       "positions_list",
       "position_get_range_status",

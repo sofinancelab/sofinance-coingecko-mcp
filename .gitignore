@@ -4,3 +4,7 @@ dist/
 coverage/
 *.log
 .DS_Store
+.prepared/
+ledger.json
+position-mint-keys/
+examples/wallet-bridge/node_modules/
