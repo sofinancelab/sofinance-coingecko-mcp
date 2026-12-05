@@ -1,8 +1,10 @@
+<p align="center">
+  <img src="docs/assets/navbar-mark-squircle-cream.svg" alt="SoFinance" width="72" height="72" />
+</p>
+
 # SoFinance CoinGecko RWA MCP server
 
 The SoFinance team built this MCP server for the Long Tail CoinGecko API Hackathon on Solana (AI Agents track). An agent reads public GeckoTerminal pool data, compares same-stock RWA venues, and runs **historical fee-data range optimization** around the US cash session. It then prepares an unsigned USDC-in, USDC-out Raydium CLMM position for the person's own wallet. A concentrated position can **collect trading fees** only while price stays inside the range. When the server ranks pools it reports **Est. fee APR X% (based on past data, not guaranteed)** once, next to that figure. Demo: [1:40 demo video on X](https://x.com/SoFinancelab/status/2129122200431317179).
-
-The 1:40 demo was recorded with the earlier bridge flow (one approval for the session); the current bridge requires a per-transaction Phantom confirmation step.
 
 Live app: [https://sofinancelab.xyz](https://sofinancelab.xyz)
 
@@ -13,6 +15,22 @@ Live app: [https://sofinancelab.xyz](https://sofinancelab.xyz)
 The 1:40 demo was recorded with the earlier bridge flow (one approval for the session); the current bridge requires a per-transaction Phantom confirmation step.
 
 The submitted recording is a real Claude Code session: USDC in, a Raydium CLMM SPCX/SPCXx position, a small add, a 50% reduce, a close back to USDC, and a short summary. Length is under three minutes.
+
+## SoFinance web app
+
+The SoFinance team publishes the live app at [sofinancelab.xyz](https://sofinancelab.xyz). These frames are the public site, with no wallet connected.
+
+![SoFinance home page](docs/assets/web-home.png)
+
+The home page introduces same-stock pools and a fee estimate from recent trading.
+
+![SoFinance pool list](docs/assets/web-pools.png)
+
+The pool list shows live venues with depth, 24h volume, and fee tier.
+
+![NVDAx / NVDA pool on SoFinance](docs/assets/web-pool-nvda.png)
+
+The NVDAx / NVDA pool page shows GeckoTerminal figures for TVL and volume, and the footer line "On-chain data provided by GeckoTerminal".
 
 ## Architecture
 
