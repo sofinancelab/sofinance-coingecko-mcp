@@ -10,7 +10,7 @@ Live app: [https://sofinancelab.xyz](https://sofinancelab.xyz)
 
 ## Demo video
 
-[Add the public demo video link here (YouTube, Loom, or X).](#)
+[1:40 demo video on X](https://x.com/SoFinancelab/status/2129122200431317179)
 
 The submitted recording is a real Claude Code session: USDC in, a Raydium CLMM SPCX/SPCXx position, a small add, a 50% reduce, a close back to USDC, and a short summary. One Phantom approval, then the later sends reuse that allow. Length is under three minutes.
 
