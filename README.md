@@ -2,13 +2,17 @@
 
 The SoFinance team built this MCP server for the Long Tail CoinGecko API Hackathon on Solana (AI Agents track). An agent reads public GeckoTerminal pool data, compares same-stock RWA venues, and runs **historical fee-data range optimization** around the US cash session. It then prepares an unsigned USDC-in, USDC-out Raydium CLMM position for the person's own wallet. A concentrated position can **collect trading fees** only while price stays inside the range. When the server ranks pools it reports **Est. fee APR X% (based on past data, not guaranteed)** once, next to that figure. Demo: [1:40 demo video on X](https://x.com/SoFinancelab/status/2129122200431317179).
 
+The 1:40 demo was recorded with the earlier bridge flow (one approval for the session); the current bridge requires a per-transaction Phantom confirmation step.
+
 Live app: [https://sofinancelab.xyz](https://sofinancelab.xyz)
 
 ## Demo video
 
 [1:40 demo video on X](https://x.com/SoFinancelab/status/2129122200431317179)
 
-The submitted recording is a real Claude Code session: USDC in, a Raydium CLMM SPCX/SPCXx position, a small add, a 50% reduce, a close back to USDC, and a short summary. Each send needs its own Phantom confirmation. Length is under three minutes.
+The 1:40 demo was recorded with the earlier bridge flow (one approval for the session); the current bridge requires a per-transaction Phantom confirmation step.
+
+The submitted recording is a real Claude Code session: USDC in, a Raydium CLMM SPCX/SPCXx position, a small add, a 50% reduce, a close back to USDC, and a short summary. Length is under three minutes.
 
 ## Architecture
 
@@ -107,7 +111,7 @@ Public, keyless GeckoTerminal endpoints are the default. A demo or pro key is op
 
 - All pools, candles, and fee tiers in this server are Solana on-chain markets (Raydium CLMM, Meteora DLMM, Orca Whirlpool, and similar venues).
 - Open, add, reduce, and close prepare **unsigned** Solana transactions for a Raydium CLMM position. The person signs in their own wallet (Phantom in the demo) and can submit through this server or the [SoFinance app](https://sofinancelab.xyz).
-- The optional wallet bridge reviews a prepared transaction against the Solana account, simulates it with Phantom, and will send only when `BRIDGE_ALLOW_SEND=1`, the guards pass (mandatory pool allowlist, a $13 / 8-transaction ledger, a clean simulation), and Phantom has returned a per-transaction confirmation for that preview.
+- The optional wallet bridge reviews a prepared transaction against the Solana account, simulates it with Phantom, and will send only when `BRIDGE_ALLOW_SEND=1`, the guards pass (mandatory pool allowlist, a $13 / 8-transaction ledger, a clean simulation), and a second call passes `confirm: true`. That flag is a parameter the agent can set. This repo cannot verify that a person pressed confirm. The human gate is whether Phantom itself prompts.
 - USDC in and USDC out: opens and adds spend USDC; a reduce or close can return USDC, including a second Jupiter swap step when the withdraw cannot fit in one transaction.
 - The server never holds the person's private key.
 
@@ -119,7 +123,7 @@ This repository already had the CoinGecko/GeckoTerminal pool tools, the session 
 - Pool ranking answers "which pool is best to provide liquidity in right now" with depth, 24h volume, and a single Est. fee APR disclaimer.
 - A Phantom wallet bridge reviews and (only when enabled) sends the prepared transaction, so the host never prints a raw transaction.
 - Opens and adds take USDC (`inputMint` set to the USDC mint). Reduce and close can return USDC, including a two-step withdraw-then-swap when needed.
-- Safety for a live demo: sending defaults off. The pool allowlist, the $13 cap, and the 8-transaction cap cannot be turned off. Each send still needs Phantom's own confirmation. Turn `BRIDGE_ALLOW_SEND` off again after recording.
+- Safety for a live demo: sending defaults off. The pool allowlist, the $13 cap, and the 8-transaction cap cannot be turned off. The second send call passes `confirm: true`, which the agent itself can set. Turn `BRIDGE_ALLOW_SEND` off again after recording.
 
 ## Screenshots
 
@@ -143,7 +147,7 @@ The SoFinance MCP server does not custody funds. It never asks for, stores, or s
 - **Mint allowlist.** USDC, SPCX, SPCXx, and SOL are accepted only at their mint addresses and their on-chain decimals. A token that copies the SPCX symbol and uses another mint is refused. Wrong, negative, or overflowing amounts are refused.
 - **Pool allowlist.** A pool id is required. An empty `BRIDGE_ALLOWED_POOLS` stays on the demo SPCX pool `DUzBLHZ5RZdftPuWVijsvjupndogRM1adGJpsR7YTJro`. A missing pool id is not parked, including a pending add. A non-empty value replaces that default list. It does not add pools on top of it.
 - **Guard before signing.** Review checks the signer set, the program set, the pool, and the simulation. The position NFT key is used only after those checks pass.
-- **Demo-only risk.** `BRIDGE_ALLOW_SEND=1` arms sending for as long as that process stays up. Phantom's `solana_send` supports a per-transaction confirmation: the first call omits `confirmed` and must return `pending_confirmation`, and only a later call with `confirm: true` broadcasts. Turn the variable off after the recording. The bridge is a live-demo aid for this video, not a general wallet.
+- **Demo-only risk.** `BRIDGE_ALLOW_SEND=1` arms sending for as long as that process stays up. The first `send_transaction` call omits Phantom's `confirmed` flag and must come back `pending_confirmation`. On the second call, `confirm: true` is a parameter the agent itself can pass. This repo cannot verify that a person actually pressed confirm. The real per-transaction human gate is whether Phantom itself prompts. Turn the variable off after the recording. The bridge is a live-demo aid for this video, not a general wallet.
 
 ## Tools
 
@@ -160,7 +164,7 @@ The SoFinance MCP server does not custody funds. It never asks for, stores, or s
 | `quote_add_liquidity` / `prepare_add_liquidity` / `submit_add_liquidity` | Quote, unsigned add, then submit the locally signed transaction |
 | `prepare_withdraw_or_close` / `submit_withdraw_or_close` | `percent` 1–99 reduces. `percent` 100 closes. Then submit the locally signed transaction |
 | `check_tx_status` | Finality of a signature after the wallet broadcasts |
-| `create_position_mint`, `review_transaction`, `send_transaction`, `wallet_overview` | Wallet bridge. Sending stays off unless `BRIDGE_ALLOW_SEND=1`, and each send needs its own Phantom confirmation. |
+| `create_position_mint`, `review_transaction`, `send_transaction`, `wallet_overview` | Wallet bridge. Sending stays off unless `BRIDGE_ALLOW_SEND=1`. The second call passes `confirm: true`, which the agent itself can set. |
 
 Session clock: regular Mon–Fri 09:30–16:00 America/New_York, extended 04:00–09:30 and 16:00–20:00, weekday overnight close 20:00–04:00, weekend close Saturday and Sunday. Thursday 20:25 ET is `overnight_closed`. Saturday is `weekend_closed`. Exchange holidays are not a separate session.
 
