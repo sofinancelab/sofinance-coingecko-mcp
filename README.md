@@ -12,7 +12,7 @@ Live app: [https://sofinancelab.xyz](https://sofinancelab.xyz)
 
 [1:40 demo video on X](https://x.com/SoFinancelab/status/2129122200431317179)
 
-The submitted recording is a real Claude Code session: USDC in, a Raydium CLMM SPCX/SPCXx position, a small add, a 50% reduce, a close back to USDC, and a short summary. One Phantom approval, then the later sends reuse that allow. Length is under three minutes.
+The submitted recording is a real Claude Code session: USDC in, a Raydium CLMM SPCX/SPCXx position, a small add, a 50% reduce, a close back to USDC, and a short summary. Each send needs its own Phantom confirmation. Length is under three minutes.
 
 ## Setup
 
@@ -66,7 +66,7 @@ Public, keyless GeckoTerminal endpoints are the default. A demo or pro key is op
 
 - All pools, candles, and fee tiers in this server are Solana on-chain markets (Raydium CLMM, Meteora DLMM, Orca Whirlpool, and similar venues).
 - Open, add, reduce, and close prepare **unsigned** Solana transactions for a Raydium CLMM position. The person signs in their own wallet (Phantom in the demo) and can submit through this server or the [SoFinance app](https://sofinancelab.xyz).
-- The optional wallet bridge reviews a prepared transaction against the Solana account, simulates it with Phantom, and will send only when `BRIDGE_ALLOW_SEND=1` and the guards pass (allow-listed pool, USD and transaction caps, a clean simulation).
+- The optional wallet bridge reviews a prepared transaction against the Solana account, simulates it with Phantom, and will send only when `BRIDGE_ALLOW_SEND=1`, the guards pass (mandatory pool allowlist, a $13 / 8-transaction ledger, a clean simulation), and Phantom has returned a per-transaction confirmation for that preview.
 - USDC in and USDC out: opens and adds spend USDC; a reduce or close can return USDC, including a second Jupiter swap step when the withdraw cannot fit in one transaction.
 - The server never holds the person's private key.
 
@@ -78,7 +78,7 @@ This repository already had the CoinGecko/GeckoTerminal pool tools, the session 
 - Pool ranking answers "which pool is best to provide liquidity in right now" with depth, 24h volume, and a single Est. fee APR disclaimer.
 - A Phantom wallet bridge reviews and (only when enabled) sends the prepared transaction, so the host never prints a raw transaction.
 - Opens and adds take USDC (`inputMint` set to the USDC mint). Reduce and close can return USDC, including a two-step withdraw-then-swap when needed.
-- Safety for a live demo: sending defaults off, and an optional one-session allow is capped by pool, USD, and transaction count.
+- Safety for a live demo: sending defaults off. The pool allowlist, the $13 cap, and the 8-transaction cap cannot be turned off. Each send still needs Phantom's own confirmation. Turn `BRIDGE_ALLOW_SEND` off again after recording.
 
 ## Screenshots
 

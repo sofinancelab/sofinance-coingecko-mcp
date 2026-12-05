@@ -474,7 +474,7 @@ function addView(name: string, a: Rec, d: Rec, parkDir: string | null): Presente
     action: "add",
     headline: `Add ${str(a.amount)} ${inSym} to the position`,
     wallet: str(a.wallet),
-    poolId: str(q.poolId),
+    poolId: str(q.poolId) ?? str(a.poolId),
     positionMint: str(q.positionMint) ?? str(a.positionMint),
     nftMint: null,
     expiresAt: num(s.expiresAt),
@@ -540,7 +540,7 @@ function withdrawView(a: Rec, d: Rec, parkDir: string | null): Presented {
     action: isSwap ? "swap" : closes ? "close" : "reduce",
     headline: isSwap ? "Swap the withdrawn tokens to USDC" : closes ? "Close the position" : `Reduce the position by ${pct}%`,
     wallet: str(a.wallet),
-    poolId: str(s.poolId),
+    poolId: str(s.poolId) ?? str(a.poolId),
     positionMint: posMint,
     nftMint: null,
     expiresAt: num(s.expiresAt),
@@ -560,6 +560,10 @@ function submitView(d: Rec): Presented {
 function park(p: Presented, d: Rec, dir: string | null, meta: Omit<ParkedTx, "ref" | "createdAt" | "unsignedTransaction" | "permit">): void {
   const tx = str(d.unsignedTransaction);
   if (!tx) return;
+  if (!str(meta.poolId)) {
+    p.show = ["Cannot hand this off: the pool id is missing."];
+    return;
+  }
   if (!dir) {
     p.show.push("Unsigned transaction ready (set SOFINANCE_PREPARED_DIR to hand it to a wallet by reference)");
     return;

@@ -18,7 +18,6 @@
       "env": {
         "SOFINANCE_PREPARED_DIR": "${CLAUDE_PROJECT_DIR:-.}/.prepared",
         "BRIDGE_WALLET": "YOUR_SOLANA_WALLET_PUBKEY",
-        "BRIDGE_MINT_KEYS": "${CLAUDE_PROJECT_DIR:-.}/examples/wallet-bridge/position-mint-keys",
         "BRIDGE_PHANTOM_BIN": "${CLAUDE_PROJECT_DIR:-.}/examples/wallet-bridge/node_modules/.bin/phantom-mcp",
         "BRIDGE_ALLOWED_POOLS": "DUzBLHZ5RZdftPuWVijsvjupndogRM1adGJpsR7YTJro",
         "BRIDGE_MAX_USD": "13",
