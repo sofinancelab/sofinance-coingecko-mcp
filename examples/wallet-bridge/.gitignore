@@ -1,0 +1,6 @@
+node_modules/
+.prepared/
+ledger.json
+position-mint-keys/
+*.log
+.env

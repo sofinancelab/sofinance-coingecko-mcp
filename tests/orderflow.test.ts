@@ -25,7 +25,7 @@ describe("cross-DEX orderflow", () => {
     const pools = fixturePools("SPY").map((pool): PoolSnapshot => ({ ...pool, feeTierPct: null }));
     const report = compareOrderflow("SPY", "SPY", pools);
     expect(report.explanation).toContain("collect trading fees");
-    expect(report.disclaimer).toBe("Fees not guaranteed");
+    expect(report.disclaimer).toBe("Estimates are based on past data");
   });
 
   it("handles an empty book", () => {

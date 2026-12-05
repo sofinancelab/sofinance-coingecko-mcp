@@ -6,6 +6,7 @@ import { compareOrderflow, type OrderflowReport } from "../engine/orderflow.js";
 import { optimizeRanges, type OptimizationResult } from "../engine/optimizer.js";
 import { sessionSnapshot, type SessionSnapshot } from "../engine/session.js";
 import { LIFECYCLE_SPECS, runLifecycle, summarizeLifecycle } from "./lifecycle.js";
+import { fillWithdrawStage, outputMode, presentAsync, presentError } from "./present.js";
 import type { SoFinanceRpc } from "../sofinance/client.js";
 import type { MarketData, PoolListResult, PoolSnapshot, Timeframe } from "../types.js";
 
@@ -111,7 +112,7 @@ export const TOOL_SPECS: readonly ToolSpec[] = [
     name: "optimize_lp_range",
     title: "Optimize LP range",
     description:
-      "Run 24/7 US market-hours historical fee-data range optimization on a Solana same-stock pool. Returns Tight, Balanced, and Wide coverage, relative fee capture efficiency, and a session-aware recommendation. Fees not guaranteed.",
+      "Run 24/7 US market-hours historical fee-data range optimization on a Solana same-stock pool. Returns Tight, Balanced, and Wide coverage, relative fee capture efficiency, and a session-aware recommendation.",
     shape: optimizeShape,
     parameters: objectSchema(
       {
@@ -163,13 +164,19 @@ export const TOOL_SPECS: readonly ToolSpec[] = [
 
 export async function invokeTool(name: string, args: unknown, deps: ToolDeps): Promise<ToolOutput> {
   try {
+    if (outputMode() === "concise") args = fillWithdrawStage(name, args ?? {});
     const data = await dispatch(name, args ?? {}, deps);
     const summary = summarize(name, data);
-    return { ok: true, summary, text: JSON.stringify(data, null, 2), data };
+    const text =
+      outputMode() === "concise"
+        ? await presentAsync(name, args ?? {}, data, process.env.SOFINANCE_PREPARED_DIR ?? null)
+        : JSON.stringify(data, null, 2);
+    return { ok: true, summary, text, data };
   } catch (error) {
     const message = error instanceof z.ZodError ? formatZod(error) : error instanceof Error ? error.message : "Tool failed";
     const data = { disclaimer: FEE_DISCLAIMER, error: message };
-    return { ok: false, summary: message, text: JSON.stringify(data, null, 2), data };
+    const text = outputMode() === "concise" ? presentError(message) : JSON.stringify(data, null, 2);
+    return { ok: false, summary: message, text, data };
   }
 }
 

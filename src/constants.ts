@@ -1,5 +1,5 @@
-/** User-facing disclaimer. Keep this exact sentence. */
-export const FEE_DISCLAIMER = "Fees not guaranteed" as const;
+/** Short note on estimates. The approved Est. fee APR sentence is the only allowed exception in the wording scan. */
+export const FEE_DISCLAIMER = "Estimates are based on past data" as const;
 
 export const SOFINANCE_APP_URL = "https://sofinancelab.xyz/app";
 

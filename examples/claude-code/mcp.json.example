@@ -1,0 +1,29 @@
+{
+  "mcpServers": {
+    "sofinance": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["tsx", "${CLAUDE_PROJECT_DIR:-.}/src/mcp/server.ts"],
+      "env": {
+        "COINGECKO_API_TIER": "public",
+        "SOFINANCE_MCP_URL": "https://sofinancelab.xyz/api/mcp",
+        "SOFINANCE_OUTPUT": "concise",
+        "SOFINANCE_PREPARED_DIR": "${CLAUDE_PROJECT_DIR:-.}/.prepared"
+      }
+    },
+    "wallet": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["${CLAUDE_PROJECT_DIR:-.}/examples/wallet-bridge/wallet-bridge-mcp.mjs"],
+      "env": {
+        "SOFINANCE_PREPARED_DIR": "${CLAUDE_PROJECT_DIR:-.}/.prepared",
+        "BRIDGE_WALLET": "YOUR_SOLANA_WALLET_PUBKEY",
+        "BRIDGE_PHANTOM_BIN": "${CLAUDE_PROJECT_DIR:-.}/examples/wallet-bridge/node_modules/.bin/phantom-mcp",
+        "BRIDGE_ALLOWED_POOLS": "DUzBLHZ5RZdftPuWVijsvjupndogRM1adGJpsR7YTJro",
+        "BRIDGE_MAX_USD": "13",
+        "BRIDGE_MAX_TX": "8",
+        "BRIDGE_LEDGER": "${CLAUDE_PROJECT_DIR:-.}/examples/wallet-bridge/ledger.json"
+      }
+    }
+  }
+}

@@ -29,7 +29,7 @@ describe("MCP stdio server", () => {
       const content = "content" in result && Array.isArray(result.content) ? result.content : [];
       const text = content.map((block) => (block.type === "text" ? block.text : "")).join("\n");
       expect(text).toContain("regular");
-      expect(text).toContain("Fees not guaranteed");
+      expect(text).toContain("Estimates are based on past data");
     } finally {
       await client.close();
       await server.close();

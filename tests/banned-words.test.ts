@@ -36,10 +36,11 @@ describe("banned-word compliance", () => {
   it("keeps the required disclaimer and the range phrase in the server copy", () => {
     const readme = readFileSync(join(ROOT, "README.md"), "utf8");
     const tools = readFileSync(join(ROOT, "src/mcp/tools.ts"), "utf8");
-    expect(readme).toContain("Fees not guaranteed");
+    const present = readFileSync(join(ROOT, "src/mcp/present.ts"), "utf8");
+    expect(readme).toContain("Est. fee APR X% (based on past data, not guaranteed)");
     expect(readme).toContain("historical fee-data range optimization");
     expect(readme).toContain("collect trading fees");
-    expect(tools).toContain("Fees not guaranteed");
+    expect(present).toContain("Est. fee APR X% (based on past data, not guaranteed)");
     expect(tools).toContain("historical fee-data range optimization");
   });
 

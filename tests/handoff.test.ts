@@ -19,7 +19,7 @@ describe("SoFinance handoff", () => {
       upperPrice: 1.0015,
       rangeWidthPct: 0.3,
       session: "regular",
-      rationale: "Desk range. Fees not guaranteed",
+      rationale: "Desk range. Estimates are based on past data",
     });
 
     const url = new URL(result.deepLink);
@@ -34,7 +34,7 @@ describe("SoFinance handoff", () => {
     expect(url.searchParams.get("session")).toBe("regular");
     expect(result.unsignedPosition.signing).toBe("unsigned");
     expect(result.unsignedPosition.custody).toBe("non-custodial");
-    expect(result.disclaimer).toBe("Fees not guaranteed");
+    expect(result.disclaimer).toBe("Estimates are based on past data");
     expect(JSON.stringify(result)).not.toContain("privateKey");
     expect(result.deepLink).not.toContain("secret");
   });
