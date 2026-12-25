@@ -2,6 +2,7 @@
   "name": "sofinance-coingecko-rwa-mcp",
   "version": "1.0.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "description": "SoFinance MCP server for Solana same-stock RWA LP range optimization using CoinGecko and GeckoTerminal.",
   "engines": {

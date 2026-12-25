@@ -6,7 +6,7 @@
 
 The SoFinance team built this MCP server for the Long Tail CoinGecko API Hackathon on Solana (AI Agents track). An agent reads public GeckoTerminal pool data, compares same-stock RWA venues, and runs **historical fee-data range optimization** around the US cash session. It then prepares an unsigned USDC-in, USDC-out Raydium CLMM position for the person's own wallet. A concentrated position can **collect trading fees** only while price stays inside the range. When the server ranks pools it reports **Est. fee APR X% (based on past data, not guaranteed)** once, next to that figure. Demo: [1:40 demo video on X](https://x.com/SoFinancelab/status/2129122200431317179).
 
-Live app: [https://sofinancelab.xyz](https://sofinancelab.xyz)
+Live app: [https://sofinancelab.xyz](https://sofinancelab.xyz) · Glama MCP Directory: [SoFinance on Glama](https://glama.ai/mcp/connectors/xyz.sofinancelab/sofinance) (browse tools, check quality score, or test online with [MCP Inspector](https://glama.ai/mcp/inspector))
 
 ## Demo video
 
@@ -207,3 +207,7 @@ npm run smoke
 ```
 
 Unit tests cover the session clock (including summer time), range math, cross-DEX ranking, the handoff URL, tool handlers, the MCP transport, concise presentation, the wallet-bridge guards, and a scan that rejects banned wording. Fixture rows are marked `dataSource: "fixture"` and are not live prints.
+
+## License
+
+[MIT](LICENSE)
